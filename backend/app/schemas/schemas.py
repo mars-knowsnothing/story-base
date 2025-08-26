@@ -31,6 +31,101 @@ class StorySettings(StorySettingsBase):
     class Config:
         from_attributes = True
 
+class CharacterBase(BaseModel):
+    name: str
+    age: Optional[str] = None
+    gender: Optional[str] = None
+    occupation: Optional[str] = None
+    personality: Optional[str] = None
+    appearance: Optional[str] = None
+    background: Optional[str] = None
+    goals: Optional[str] = None
+    relationships: Optional[str] = None
+    story_settings_id: int
+
+class CharacterCreate(CharacterBase):
+    pass
+
+class CharacterUpdate(BaseModel):
+    name: Optional[str] = None
+    age: Optional[str] = None
+    gender: Optional[str] = None
+    occupation: Optional[str] = None
+    personality: Optional[str] = None
+    appearance: Optional[str] = None
+    background: Optional[str] = None
+    goals: Optional[str] = None
+    relationships: Optional[str] = None
+    story_settings_id: Optional[int] = None
+
+class Character(CharacterBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class GenerateCharacterRequest(BaseModel):
+    story_settings_id: int
+    character_type: Optional[str] = None  # 主角、配角、反派等
+    additional_prompt: Optional[str] = None
+
+class NovelAnalysisBase(BaseModel):
+    title: str
+    author: Optional[str] = None
+    file_name: str
+    file_size: int
+    word_count: int
+    chapter_count: int
+    original_content: Optional[str] = None
+    writing_style: Optional[str] = None
+    narrative_perspective: Optional[str] = None
+    language_features: Optional[str] = None
+    character_analysis: Optional[str] = None
+    plot_structure: Optional[str] = None
+    theme_analysis: Optional[str] = None
+    tone_mood: Optional[str] = None
+    vocabulary_level: Optional[str] = None
+    sentence_complexity: Optional[float] = None
+
+class NovelAnalysisCreate(BaseModel):
+    title: str
+    author: Optional[str] = None
+    file_name: str
+    file_size: int
+    content: str  # 上传的完整内容
+
+class NovelAnalysis(NovelAnalysisBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class StyleImitationBase(BaseModel):
+    title: str
+    novel_analysis_id: int
+    user_prompt: str
+    generated_content: Optional[str] = None
+    style_similarity_score: Optional[float] = None
+
+class StyleImitationCreate(BaseModel):
+    title: str
+    novel_analysis_id: int
+    user_prompt: str
+    target_length: Optional[int] = 1000  # 目标字数
+    specific_requirements: Optional[str] = None  # 特殊要求
+
+class StyleImitation(StyleImitationBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    
+    class Config:
+        from_attributes = True
+
 class StoryBase(BaseModel):
     title: str
     description: Optional[str] = None

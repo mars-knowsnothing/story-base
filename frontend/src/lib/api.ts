@@ -1,4 +1,4 @@
-import { StorySettings, StorySettingsCreate, Story, StoryCreate, Chapter, ChapterCreate, GenerateChapterRequest } from '@/types';
+import { StorySettings, StorySettingsCreate, Story, StoryCreate, Chapter, ChapterCreate, GenerateChapterRequest, Character, CharacterCreate, GenerateCharacterRequest, NovelAnalysis, NovelAnalysisCreate, StyleImitation, StyleImitationCreate } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -117,6 +117,112 @@ class ApiClient {
     return this.request(`/api/chapters/regenerate/${chapterId}`, {
       method: 'POST',
       body: JSON.stringify(request),
+    });
+  }
+
+  // Characters API
+  async getCharacters(): Promise<Character[]> {
+    return this.request('/api/characters/');
+  }
+
+  async getCharactersBySettings(settingsId: number): Promise<Character[]> {
+    return this.request(`/api/characters/settings/${settingsId}`);
+  }
+
+  async getCharacterById(id: number): Promise<Character> {
+    return this.request(`/api/characters/${id}`);
+  }
+
+  async createCharacter(character: CharacterCreate): Promise<Character> {
+    return this.request('/api/characters/', {
+      method: 'POST',
+      body: JSON.stringify(character),
+    });
+  }
+
+  async updateCharacter(id: number, character: Partial<CharacterCreate>): Promise<Character> {
+    return this.request(`/api/characters/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(character),
+    });
+  }
+
+  async deleteCharacter(id: number): Promise<void> {
+    return this.request(`/api/characters/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async generateCharacter(request: GenerateCharacterRequest): Promise<Character> {
+    return this.request('/api/characters/generate', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  }
+
+  async regenerateCharacter(characterId: number, request: GenerateCharacterRequest): Promise<Character> {
+    return this.request(`/api/characters/regenerate/${characterId}`, {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  }
+
+  // Novel Analysis API
+  async getNovelAnalyses(): Promise<NovelAnalysis[]> {
+    return this.request('/api/novels/');
+  }
+
+  async getNovelAnalysis(id: number): Promise<NovelAnalysis> {
+    return this.request(`/api/novels/${id}`);
+  }
+
+  async uploadNovel(file: File, title: string, author?: string): Promise<NovelAnalysis> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('title', title);
+    if (author) {
+      formData.append('author', author);
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/novels/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return response.json();
+  }
+
+  async deleteNovelAnalysis(id: number): Promise<void> {
+    return this.request(`/api/novels/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getStyleImitations(analysisId: number): Promise<StyleImitation[]> {
+    return this.request(`/api/novels/${analysisId}/imitations`);
+  }
+
+  async createStyleImitation(analysisId: number, imitation: StyleImitationCreate): Promise<StyleImitation> {
+    return this.request(`/api/novels/${analysisId}/imitations`, {
+      method: 'POST',
+      body: JSON.stringify(imitation),
+    });
+  }
+
+  async deleteStyleImitation(imitationId: number): Promise<void> {
+    return this.request(`/api/novels/imitations/${imitationId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async regenerateStyleImitation(imitationId: number, data: StyleImitationCreate): Promise<StyleImitation> {
+    return this.request(`/api/novels/imitations/${imitationId}/regenerate`, {
+      method: 'POST',
+      body: JSON.stringify(data),
     });
   }
 }

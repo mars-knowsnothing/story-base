@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Float
 from sqlalchemy.orm import relationship
 from app.database import Base
 from datetime import datetime
@@ -18,6 +18,68 @@ class StorySettings(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     stories = relationship("Story", back_populates="settings")
+    character_list = relationship("Character", back_populates="story_settings")
+
+class Character(Base):
+    __tablename__ = "characters"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    age = Column(String)
+    gender = Column(String)
+    occupation = Column(String)
+    personality = Column(Text)
+    appearance = Column(Text)
+    background = Column(Text)
+    goals = Column(Text)
+    relationships = Column(Text)
+    story_settings_id = Column(Integer, ForeignKey("story_settings.id"))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    story_settings = relationship("StorySettings", back_populates="character_list")
+
+class NovelAnalysis(Base):
+    __tablename__ = "novel_analyses"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, index=True)
+    author = Column(String)
+    file_name = Column(String)
+    file_size = Column(Integer)
+    word_count = Column(Integer)
+    chapter_count = Column(Integer)
+    original_content = Column(Text)  # 原始内容（可能截取）
+    
+    # AI分析结果
+    writing_style = Column(Text)  # 写作风格分析
+    narrative_perspective = Column(String)  # 叙述视角
+    language_features = Column(Text)  # 语言特色
+    character_analysis = Column(Text)  # 人物分析
+    plot_structure = Column(Text)  # 情节结构
+    theme_analysis = Column(Text)  # 主题分析
+    tone_mood = Column(String)  # 语调情绪
+    vocabulary_level = Column(String)  # 词汇水平
+    sentence_complexity = Column(Float)  # 句式复杂度评分
+    
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    imitations = relationship("StyleImitation", back_populates="novel_analysis")
+
+class StyleImitation(Base):
+    __tablename__ = "style_imitations"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, index=True)
+    novel_analysis_id = Column(Integer, ForeignKey("novel_analyses.id"))
+    user_prompt = Column(Text)  # 用户输入的创作要求
+    generated_content = Column(Text)  # 生成的仿写内容
+    style_similarity_score = Column(Float)  # 风格相似度评分
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    novel_analysis = relationship("NovelAnalysis", back_populates="imitations")
 
 class Story(Base):
     __tablename__ = "stories"
