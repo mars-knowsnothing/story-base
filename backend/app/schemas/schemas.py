@@ -79,6 +79,13 @@ class NovelAnalysisBase(BaseModel):
     word_count: int
     chapter_count: int
     original_content: Optional[str] = None
+    
+    # 新增的三个关键字段
+    key_plot_summary: Optional[str] = None
+    important_events: Optional[str] = None  # JSON字符串
+    writing_style_prompt: Optional[str] = None
+    
+    # AI分析结果
     writing_style: Optional[str] = None
     narrative_perspective: Optional[str] = None
     language_features: Optional[str] = None
@@ -173,3 +180,38 @@ class GenerateChapterRequest(BaseModel):
     story_id: int
     prompt: Optional[str] = None
     previous_content: Optional[str] = None
+    use_enhanced_prompt: Optional[bool] = True
+    max_tokens: Optional[int] = 8000
+    temperature: Optional[float] = 1.0
+
+# Novel Chunk Schemas
+class NovelChunkBase(BaseModel):
+    novel_analysis_id: int
+    chunk_index: int
+    chunk_content: str
+    start_position: int
+    end_position: int
+    analysis_prompt: Optional[str] = None
+    analysis_result: Optional[str] = None
+    is_analyzed: Optional[int] = 0
+
+class NovelChunkCreate(BaseModel):
+    novel_analysis_id: int
+    chunk_index: int
+    chunk_content: str
+    start_position: int
+    end_position: int
+
+class NovelChunk(NovelChunkBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class ChunkAnalysisRequest(BaseModel):
+    analysis_prompt: str
+    temperature: Optional[float] = 1.0
+    max_tokens: Optional[int] = 8000
+    use_enhanced_prompt: Optional[bool] = True

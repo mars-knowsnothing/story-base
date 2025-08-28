@@ -39,6 +39,26 @@ class Character(Base):
     
     story_settings = relationship("StorySettings", back_populates="character_list")
 
+class NovelChunk(Base):
+    __tablename__ = "novel_chunks"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    novel_analysis_id = Column(Integer, ForeignKey("novel_analyses.id"))
+    chunk_index = Column(Integer)  # 分块序号
+    chunk_content = Column(Text)  # 分块内容
+    start_position = Column(Integer)  # 在原文中的起始位置
+    end_position = Column(Integer)  # 在原文中的结束位置
+    
+    # 分析结果
+    analysis_prompt = Column(Text)  # 用户自定义的分析提示词
+    analysis_result = Column(Text)  # AI分析结果（JSON格式）
+    is_analyzed = Column(Integer, default=0)  # 是否已分析
+    
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    novel_analysis = relationship("NovelAnalysis", back_populates="chunks")
+
 class NovelAnalysis(Base):
     __tablename__ = "novel_analyses"
     
@@ -50,6 +70,11 @@ class NovelAnalysis(Base):
     word_count = Column(Integer)
     chapter_count = Column(Integer)
     original_content = Column(Text)  # 原始内容（可能截取）
+    
+    # 新增的三个关键字段
+    key_plot_summary = Column(Text)  # 关键剧情概要
+    important_events = Column(Text)  # 重要事件列表（JSON格式存储）
+    writing_style_prompt = Column(Text)  # 用于模仿写作的提示词
     
     # AI分析结果
     writing_style = Column(Text)  # 写作风格分析
@@ -66,6 +91,7 @@ class NovelAnalysis(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     imitations = relationship("StyleImitation", back_populates="novel_analysis")
+    chunks = relationship("NovelChunk", back_populates="novel_analysis")
 
 class StyleImitation(Base):
     __tablename__ = "style_imitations"

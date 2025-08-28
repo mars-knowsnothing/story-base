@@ -1,4 +1,4 @@
-import { StorySettings, StorySettingsCreate, Story, StoryCreate, Chapter, ChapterCreate, GenerateChapterRequest, Character, CharacterCreate, GenerateCharacterRequest, NovelAnalysis, NovelAnalysisCreate, StyleImitation, StyleImitationCreate } from '@/types';
+import { StorySettings, StorySettingsCreate, Story, StoryCreate, Chapter, ChapterCreate, GenerateChapterRequest, Character, CharacterCreate, GenerateCharacterRequest, NovelAnalysis, NovelAnalysisCreate, StyleImitation, StyleImitationCreate, NovelChunk, CreateChunksRequest, ChunkAnalysisRequest } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -17,7 +17,8 @@ class ApiClient {
     const response = await fetch(url, config);
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
     }
 
     return response.json();
@@ -184,20 +185,65 @@ class ApiClient {
       formData.append('author', author);
     }
 
-    const response = await fetch(`${API_BASE_URL}/api/novels/upload`, {
-      method: 'POST',
-      body: formData,
-    });
+    console.log('Uploading novel:', { fileName: file.name, title, author, fileSize: file.size });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/novels/upload`, {
+        method: 'POST',
+        body: formData,
+        // 不设置Content-Type头部，让浏览器自动设置multipart/form-data
+      });
+
+      console.log('Upload response status:', response.status);
+      console.log('Upload response ok:', response.ok);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Upload error response:', errorText);
+        throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Upload successful, data:', data);
+      return data;
+    } catch (fetchError) {
+      console.error('Upload fetch error:', fetchError);
+      throw fetchError;
     }
-
-    return response.json();
   }
 
   async deleteNovelAnalysis(id: number): Promise<void> {
     return this.request(`/api/novels/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // 新的分块管理方法
+  async createChunks(id: number, chunkSize: number = 3000, overlap: number = 300): Promise<NovelChunk[]> {
+    return this.request(`/api/novels/${id}/chunks`, {
+      method: 'POST',
+      body: JSON.stringify({
+        chunk_size: chunkSize,
+        overlap: overlap
+      }),
+    });
+  }
+
+  async getChunks(id: number): Promise<NovelChunk[]> {
+    return this.request(`/api/novels/${id}/chunks`);
+  }
+
+  async analyzeChunk(chunkId: number, analysisPrompt: string): Promise<NovelChunk> {
+    return this.request(`/api/novels/chunks/${chunkId}/analyze`, {
+      method: 'POST',
+      body: JSON.stringify({
+        analysis_prompt: analysisPrompt
+      }),
+    });
+  }
+
+  async deleteChunk(chunkId: number): Promise<void> {
+    return this.request(`/api/novels/chunks/${chunkId}`, {
       method: 'DELETE',
     });
   }

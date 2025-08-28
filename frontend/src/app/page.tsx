@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { PlusIcon, BookOpenIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, BookOpenIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
 import { Story, StorySettings } from '@/types';
 
@@ -12,23 +12,35 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [storiesData, settingsData] = await Promise.all([
-          apiClient.getStories(),
-          apiClient.getStorySettings(),
-        ]);
-        setStories(storiesData);
-        setSettings(settingsData);
-      } catch (error) {
-        console.error('Failed to fetch data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchData();
   }, []);
+
+  const fetchData = async () => {
+    try {
+      const [storiesData, settingsData] = await Promise.all([
+        apiClient.getStories(),
+        apiClient.getStorySettings(),
+      ]);
+      setStories(storiesData);
+      setSettings(settingsData);
+    } catch (error) {
+      console.error('Failed to fetch data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (storyId: number, storyTitle: string) => {
+    if (confirm(`确定要删除故事"${storyTitle}"吗？此操作无法撤销。`)) {
+      try {
+        await apiClient.deleteStory(storyId);
+        await fetchData(); // 重新获取数据以更新列表
+      } catch (error) {
+        console.error('Failed to delete story:', error);
+        alert('删除故事失败，请重试');
+      }
+    }
+  };
 
   const getSettingsName = (settingsId: number) => {
     const setting = settings.find(s => s.id === settingsId);
@@ -88,10 +100,19 @@ export default function HomePage() {
               <div className="absolute inset-0 bg-gradient-to-br from-tech-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10">
                 <div className="flex items-start justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-tech-dark-50 line-clamp-2 group-hover:text-tech-cyan-300 transition-colors">
+                  <h3 className="text-lg font-semibold text-tech-dark-50 line-clamp-2 group-hover:text-tech-cyan-300 transition-colors flex-1 mr-3">
                     {story.title}
                   </h3>
-                  <div className="w-2 h-2 bg-tech-green-400 rounded-full animate-pulse ml-2 mt-2"></div>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-tech-green-400 rounded-full animate-pulse"></div>
+                    <button
+                      onClick={() => handleDelete(story.id, story.title)}
+                      className="text-red-400 hover:text-red-300 transition-colors opacity-0 group-hover:opacity-100"
+                      title="删除故事"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
                 
                 {story.description && (

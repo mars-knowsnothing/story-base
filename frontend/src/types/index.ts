@@ -65,6 +65,13 @@ export interface NovelAnalysis {
   word_count: number;
   chapter_count: number;
   original_content?: string;
+  
+  // 新增的三个关键字段
+  key_plot_summary?: string;
+  important_events?: string; // JSON字符串
+  writing_style_prompt?: string;
+  
+  // AI分析结果
   writing_style?: string;
   narrative_perspective?: string;
   language_features?: string;
@@ -76,6 +83,29 @@ export interface NovelAnalysis {
   sentence_complexity?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface NovelChunk {
+  id: number;
+  novel_analysis_id: number;
+  chunk_index: number;
+  chunk_content: string;
+  start_position: number;
+  end_position: number;
+  analysis_prompt?: string;
+  analysis_result?: string;
+  is_analyzed: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateChunksRequest {
+  chunk_size: number;
+  overlap: number;
+}
+
+export interface ChunkAnalysisRequest {
+  analysis_prompt: string;
 }
 
 export interface NovelAnalysisCreate {
@@ -140,4 +170,7 @@ export interface GenerateChapterRequest {
   story_id: number;
   prompt?: string;
   previous_content?: string;
+  use_enhanced_prompt?: boolean;
+  max_tokens?: number;
+  temperature?: number;
 }
