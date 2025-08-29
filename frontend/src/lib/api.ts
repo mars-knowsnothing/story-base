@@ -107,18 +107,42 @@ class ApiClient {
     });
   }
 
-  async generateChapter(request: GenerateChapterRequest): Promise<{ content: string; chapter_number: number; story_id: number }> {
+  async generateChapter(request: GenerateChapterRequest): Promise<{ 
+    content: string; 
+    chapter_number: number; 
+    story_id: number; 
+    user_prompt?: string; 
+    ai_prompt?: string; 
+    previous_content?: string; 
+  }> {
     return this.request('/api/chapters/generate', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   }
 
-  async regenerateChapter(chapterId: number, request: GenerateChapterRequest): Promise<{ content: string; chapter_number: number; story_id: number }> {
+  async regenerateChapter(chapterId: number, request: Omit<GenerateChapterRequest, 'story_id' | 'previous_content'>): Promise<{ 
+    content: string; 
+    chapter_number: number; 
+    story_id: number; 
+    user_prompt?: string; 
+    ai_prompt?: string; 
+    previous_content?: string; 
+  }> {
     return this.request(`/api/chapters/regenerate/${chapterId}`, {
       method: 'POST',
       body: JSON.stringify(request),
     });
+  }
+
+  async getChapterPrompt(chapterId: number): Promise<{
+    chapter_id: number;
+    chapter_title: string;
+    user_prompt?: string;
+    ai_prompt?: string;
+    previous_content?: string;
+  }> {
+    return this.request(`/api/chapters/${chapterId}/prompt`);
   }
 
   // Characters API

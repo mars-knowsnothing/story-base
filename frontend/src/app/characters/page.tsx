@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { PlusIcon, UserIcon, SparklesIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, UserIcon, SparklesIcon, PencilIcon, TrashIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
 import { Character, CharacterCreate, StorySettings, GenerateCharacterRequest } from '@/types';
+import Breadcrumb from '@/components/Breadcrumb';
 
 export default function CharactersPage() {
   const [characters, setCharacters] = useState<Character[]>([]);
@@ -182,6 +183,137 @@ export default function CharactersPage() {
 
   const filteredCharacters = filterCharactersBySettings(selectedSettingsId);
 
+  // 导出单个角色markdown
+  const exportSingleCharacterToMarkdown = (character: Character) => {
+    let markdown = `# ${character.name} - 角色设定\n\n`;
+    markdown += `**所属设定**: ${getSettingsName(character.story_settings_id)}\n`;
+    markdown += `**导出时间**: ${new Date().toLocaleString('zh-CN')}\n\n`;
+    
+    // 基本信息表格
+    markdown += `## 基本信息\n\n`;
+    markdown += `| 属性 | 信息 |\n`;
+    markdown += `|------|------|\n`;
+    markdown += `| 姓名 | ${character.name} |\n`;
+    if (character.age) markdown += `| 年龄 | ${character.age} |\n`;
+    if (character.gender) markdown += `| 性别 | ${character.gender} |\n`;
+    if (character.occupation) markdown += `| 职业 | ${character.occupation} |\n`;
+    markdown += `| 所属设定 | ${getSettingsName(character.story_settings_id)} |\n`;
+    markdown += `\n`;
+    
+    // 详细信息
+    if (character.personality) {
+      markdown += `## 性格特征\n\n`;
+      markdown += `${character.personality}\n\n`;
+    }
+    
+    if (character.appearance) {
+      markdown += `## 外貌描述\n\n`;
+      markdown += `${character.appearance}\n\n`;
+    }
+    
+    if (character.background) {
+      markdown += `## 背景故事\n\n`;
+      markdown += `${character.background}\n\n`;
+    }
+    
+    if (character.goals) {
+      markdown += `## 目标动机\n\n`;
+      markdown += `${character.goals}\n\n`;
+    }
+    
+    if (character.relationships) {
+      markdown += `## 人际关系\n\n`;
+      markdown += `${character.relationships}\n\n`;
+    }
+    
+    // 创建下载
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    
+    // 生成文件名
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:\-]/g, '').replace('T', '_');
+    link.download = `角色_${character.name}_${timestamp}.md`;
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  // 导出markdown功能
+  const exportToMarkdown = () => {
+    const charactersToExport = filteredCharacters;
+    const settingName = selectedSettingsId === 0 ? '所有设定' : getSettingsName(selectedSettingsId);
+    
+    let markdown = `# 角色设定文档\n\n`;
+    markdown += `**故事设定**: ${settingName}\n`;
+    markdown += `**导出时间**: ${new Date().toLocaleString('zh-CN')}\n`;
+    markdown += `**角色数量**: ${charactersToExport.length}\n\n`;
+    
+    if (charactersToExport.length === 0) {
+      markdown += `暂无角色信息。\n`;
+    } else {
+      charactersToExport.forEach((character, index) => {
+        markdown += `## ${index + 1}. ${character.name}\n\n`;
+        
+        // 基本信息表格
+        markdown += `| 属性 | 信息 |\n`;
+        markdown += `|------|------|\n`;
+        if (character.age) markdown += `| 年龄 | ${character.age} |\n`;
+        if (character.gender) markdown += `| 性别 | ${character.gender} |\n`;
+        if (character.occupation) markdown += `| 职业 | ${character.occupation} |\n`;
+        markdown += `| 所属设定 | ${getSettingsName(character.story_settings_id)} |\n`;
+        markdown += `\n`;
+        
+        // 详细信息
+        if (character.personality) {
+          markdown += `### 性格特征\n`;
+          markdown += `${character.personality}\n\n`;
+        }
+        
+        if (character.appearance) {
+          markdown += `### 外貌描述\n`;
+          markdown += `${character.appearance}\n\n`;
+        }
+        
+        if (character.background) {
+          markdown += `### 背景故事\n`;
+          markdown += `${character.background}\n\n`;
+        }
+        
+        if (character.goals) {
+          markdown += `### 目标动机\n`;
+          markdown += `${character.goals}\n\n`;
+        }
+        
+        if (character.relationships) {
+          markdown += `### 人际关系\n`;
+          markdown += `${character.relationships}\n\n`;
+        }
+        
+        markdown += `---\n\n`;
+      });
+    }
+    
+    // 创建下载
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    
+    // 生成文件名
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:\-]/g, '').replace('T', '_');
+    const settingFileName = selectedSettingsId === 0 ? '全部角色' : getSettingsName(selectedSettingsId);
+    link.download = `角色设定_${settingFileName}_${timestamp}.md`;
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-tech-dark-900">
@@ -196,6 +328,11 @@ export default function CharactersPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Breadcrumb */}
+      <Breadcrumb items={[
+        { name: '角色管理', current: true }
+      ]} />
+
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-bold text-tech-dark-50 font-tech">
@@ -204,6 +341,14 @@ export default function CharactersPage() {
           <p className="mt-2 text-tech-dark-300">管理故事中的角色设定和人物关系</p>
         </div>
         <div className="flex space-x-3">
+          <button
+            onClick={exportToMarkdown}
+            className="inline-flex items-center px-4 py-2 border border-tech-purple-500/50 rounded-lg shadow-sm text-sm font-medium text-tech-purple-300 bg-tech-purple-500/10 hover:bg-tech-purple-500/20 hover:border-tech-purple-400 transition-all duration-300 tech-glow"
+            title={`导出${filteredCharacters.length}个角色设定为Markdown文件`}
+          >
+            <DocumentArrowDownIcon className="h-4 w-4 mr-2" />
+            导出MD ({filteredCharacters.length})
+          </button>
           <button
             onClick={openGenerateModal}
             className="inline-flex items-center px-4 py-2 border border-tech-green-500/50 rounded-lg shadow-sm text-sm font-medium text-tech-green-300 bg-tech-green-500/10 hover:bg-tech-green-500/20 hover:border-tech-green-400 transition-all duration-300 tech-glow"
@@ -222,22 +367,29 @@ export default function CharactersPage() {
       </div>
 
       {/* Settings filter */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-tech-dark-200 mb-2">
-          <span className="text-tech-cyan-400">[</span> 按故事设定筛选 <span className="text-tech-cyan-400">]</span>
-        </label>
-        <select
-          value={selectedSettingsId}
-          onChange={(e) => setSelectedSettingsId(parseInt(e.target.value))}
-          className="block w-60 bg-tech-dark-700 border border-tech-dark-500 rounded-lg px-4 py-2 text-tech-dark-100 focus:outline-none focus:ring-2 focus:ring-tech-cyan-500 focus:border-tech-cyan-400 transition-colors"
-        >
-          <option value={0}>所有角色</option>
-          {settings.map((setting) => (
-            <option key={setting.id} value={setting.id}>
-              {setting.name} ({setting.genre || '通用'})
-            </option>
-          ))}
-        </select>
+      <div className="mb-6 flex justify-between items-end">
+        <div>
+          <label className="block text-sm font-medium text-tech-dark-200 mb-2">
+            <span className="text-tech-cyan-400">[</span> 按故事设定筛选 <span className="text-tech-cyan-400">]</span>
+          </label>
+          <select
+            value={selectedSettingsId}
+            onChange={(e) => setSelectedSettingsId(parseInt(e.target.value))}
+            className="block w-60 bg-tech-dark-700 border border-tech-dark-500 rounded-lg px-4 py-2 text-tech-dark-100 focus:outline-none focus:ring-2 focus:ring-tech-cyan-500 focus:border-tech-cyan-400 transition-colors"
+          >
+            <option value={0}>所有角色</option>
+            {settings.map((setting) => (
+              <option key={setting.id} value={setting.id}>
+                {setting.name} ({setting.genre || '通用'})
+              </option>
+            ))}
+          </select>
+        </div>
+        {filteredCharacters.length > 0 && (
+          <div className="text-sm text-tech-dark-300 font-mono">
+            <span className="text-tech-cyan-400">当前显示:</span> {filteredCharacters.length} 个角色
+          </div>
+        )}
       </div>
 
       {filteredCharacters.length === 0 ? (
@@ -291,6 +443,13 @@ export default function CharactersPage() {
                     </div>
                   </div>
                   <div className="flex space-x-2">
+                    <button
+                      onClick={() => exportSingleCharacterToMarkdown(character)}
+                      className="text-tech-purple-400 hover:text-tech-purple-300 transition-colors"
+                      title="导出角色设定"
+                    >
+                      <DocumentArrowDownIcon className="h-4 w-4" />
+                    </button>
                     <button
                       onClick={() => handleRegenerate(character)}
                       disabled={generating}

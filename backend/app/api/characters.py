@@ -116,10 +116,16 @@ async def generate_character(request: GenerateCharacterRequest, db: Session = De
         import json
         import re
         
+        # 清理响应文本，移除控制字符
+        cleaned_response = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', response)
+        
         # 提取JSON部分
-        json_match = re.search(r'\{[\s\S]*\}', response)
+        json_match = re.search(r'\{[\s\S]*\}', cleaned_response)
         if json_match:
-            character_data = json.loads(json_match.group())
+            json_str = json_match.group()
+            # 进一步清理JSON字符串
+            json_str = json_str.replace('\n', '\\n').replace('\r', '\\r').replace('\t', '\\t')
+            character_data = json.loads(json_str)
         else:
             raise ValueError("无法解析生成的角色数据")
         
@@ -189,9 +195,15 @@ async def regenerate_character(character_id: int, request: GenerateCharacterRequ
         import json
         import re
         
-        json_match = re.search(r'\{[\s\S]*\}', response)
+        # 清理响应文本，移除控制字符
+        cleaned_response = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', response)
+        
+        json_match = re.search(r'\{[\s\S]*\}', cleaned_response)
         if json_match:
-            character_data = json.loads(json_match.group())
+            json_str = json_match.group()
+            # 进一步清理JSON字符串
+            json_str = json_str.replace('\n', '\\n').replace('\r', '\\r').replace('\t', '\\t')
+            character_data = json.loads(json_str)
         else:
             raise ValueError("无法解析生成的角色数据")
         

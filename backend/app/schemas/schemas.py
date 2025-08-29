@@ -159,6 +159,9 @@ class ChapterBase(BaseModel):
     content: str
     order: int
     story_id: int
+    user_prompt: Optional[str] = None
+    ai_prompt: Optional[str] = None
+    previous_content: Optional[str] = None
 
 class ChapterCreate(ChapterBase):
     pass
@@ -167,6 +170,9 @@ class ChapterUpdate(BaseModel):
     title: Optional[str] = None
     content: Optional[str] = None
     order: Optional[int] = None
+    user_prompt: Optional[str] = None
+    ai_prompt: Optional[str] = None
+    previous_content: Optional[str] = None
 
 class Chapter(ChapterBase):
     id: int
@@ -180,6 +186,12 @@ class GenerateChapterRequest(BaseModel):
     story_id: int
     prompt: Optional[str] = None
     previous_content: Optional[str] = None
+    use_enhanced_prompt: Optional[bool] = True
+    max_tokens: Optional[int] = 8000
+    temperature: Optional[float] = 1.0
+
+class RegenerateChapterRequest(BaseModel):
+    prompt: Optional[str] = None
     use_enhanced_prompt: Optional[bool] = True
     max_tokens: Optional[int] = 8000
     temperature: Optional[float] = 1.0

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { PlusIcon, BookOpenIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, BookOpenIcon, TrashIcon, SparklesIcon, UserGroupIcon, Cog6ToothIcon, DocumentTextIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
 import { Story, StorySettings } from '@/types';
 
@@ -74,6 +74,65 @@ export default function HomePage() {
         >
           <PlusIcon className="h-4 w-4 mr-2 group-hover:text-tech-cyan-200" />
           创建新故事
+        </Link>
+      </div>
+
+      {/* Quick Access Panel */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <Link
+          href="/create"
+          className="bg-tech-dark-800 rounded-lg border border-tech-green-500/30 p-4 hover:border-tech-green-400 hover:bg-tech-green-500/5 transition-all duration-300 group"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <SparklesIcon className="h-6 w-6 text-tech-green-400 mb-2" />
+              <h3 className="text-sm font-medium text-tech-green-300 mb-1">AI创作</h3>
+              <p className="text-xs text-tech-dark-400">智能故事生成</p>
+            </div>
+            <ArrowRightIcon className="h-4 w-4 text-tech-green-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+        </Link>
+
+        <Link
+          href="/settings"
+          className="bg-tech-dark-800 rounded-lg border border-tech-cyan-500/30 p-4 hover:border-tech-cyan-400 hover:bg-tech-cyan-500/5 transition-all duration-300 group"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <Cog6ToothIcon className="h-6 w-6 text-tech-cyan-400 mb-2" />
+              <h3 className="text-sm font-medium text-tech-cyan-300 mb-1">故事设定</h3>
+              <p className="text-xs text-tech-dark-400">管理创作设定</p>
+            </div>
+            <ArrowRightIcon className="h-4 w-4 text-tech-cyan-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+        </Link>
+
+        <Link
+          href="/characters"
+          className="bg-tech-dark-800 rounded-lg border border-tech-purple-500/30 p-4 hover:border-tech-purple-400 hover:bg-tech-purple-500/5 transition-all duration-300 group"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <UserGroupIcon className="h-6 w-6 text-tech-purple-400 mb-2" />
+              <h3 className="text-sm font-medium text-tech-purple-300 mb-1">角色管理</h3>
+              <p className="text-xs text-tech-dark-400">创建编辑角色</p>
+            </div>
+            <ArrowRightIcon className="h-4 w-4 text-tech-purple-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+        </Link>
+
+        <Link
+          href="/novels"
+          className="bg-tech-dark-800 rounded-lg border border-tech-blue-500/30 p-4 hover:border-tech-blue-400 hover:bg-tech-blue-500/5 transition-all duration-300 group"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <DocumentTextIcon className="h-6 w-6 text-tech-blue-400 mb-2" />
+              <h3 className="text-sm font-medium text-tech-blue-300 mb-1">小说分析</h3>
+              <p className="text-xs text-tech-dark-400">AI风格学习</p>
+            </div>
+            <ArrowRightIcon className="h-4 w-4 text-tech-blue-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
         </Link>
       </div>
 

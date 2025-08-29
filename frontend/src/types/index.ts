@@ -155,6 +155,9 @@ export interface Chapter {
   content: string;
   order: number;
   story_id: number;
+  user_prompt?: string;
+  ai_prompt?: string;
+  previous_content?: string;
   created_at: string;
   updated_at: string;
 }
@@ -164,6 +167,9 @@ export interface ChapterCreate {
   content: string;
   order: number;
   story_id: number;
+  user_prompt?: string;
+  ai_prompt?: string;
+  previous_content?: string;
 }
 
 export interface GenerateChapterRequest {

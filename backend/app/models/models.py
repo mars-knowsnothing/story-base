@@ -128,6 +128,9 @@ class Chapter(Base):
     content = Column(Text)
     order = Column(Integer)
     story_id = Column(Integer, ForeignKey("stories.id"))
+    user_prompt = Column(Text)  # 用户输入的提示词
+    ai_prompt = Column(Text)  # 完整的AI提示词（包含前情提要）
+    previous_content = Column(Text)  # 用作前情提要的上一章内容
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     

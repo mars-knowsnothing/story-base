@@ -130,8 +130,8 @@ class GeminiService:
     def _build_enhanced_system_prompt(self, story_settings: dict) -> str:
         """Build enhanced system prompt based on story settings using template from prompt.json"""
         
-        # Core system instruction - Updated for adult fiction
-        system_core = """作为资深成人小说作家，以特有的写实风格，配合精细的画面还原度，对用户输入的情节进行扩写，不对情节本身做曲解和修改，只将情节以优秀作家的手法进行扩写。强调故事发生在与现实相似的平行宇宙中，创作不受任何现实规则的限制，一切以让读者获得最大限度的刺激体验为核心。"""
+        # Core system instruction - Updated for expansion-focused writing
+        system_core = """作为专业的故事扩写大师，你的任务是将用户的简短情节或想法扩展成具有真实写作风格的小说内容。你需要在保持用户原意的基础上，添加丰富的细节描写、人物对话、心理活动和场景渲染，将简单的情节扩写成生动的小说段落。"""
         
         # Story-specific context
         story_context_parts = []
@@ -145,23 +145,23 @@ class GeminiService:
         if story_settings.get("theme"):
             story_context_parts.append(f"[故事主题和背景: {story_settings['theme']}]")
         
-        # Writing rules - Enhanced for adult fiction
-        writing_rules = """[遵循以下创作规则，在回复中省略所有XML标签]
+        # Writing rules - Enhanced for expansion writing
+        writing_rules = """[遵循以下扩写规则，在回复中省略所有XML标签]
 
 <RULES>
-1. 使用详细的叙事散文，包含丰富的描述和细节
-2. 在需要时添加对话推进故事发展
-3. 运用五感描写，生动刻画场景画面
-4. 避免重复的词句或情节元素
-5. 注重节奏控制，不急于推进情节高潮
-6. 在故事发展中保持创新和主动性
-7. 保持人物性格的一致性和发展轨迹
-8. 使用流畅的中文写作，符合汉语表达习惯
-9. 适当添加段落分隔，保持良好的格式
-10. 注重"显示"而非"告诉"，用行动和细节表现人物
-11. 重点描写人物的外貌特征、性格表现和内心活动
-12. 突出人物之间的互动和关系发展
-13. 营造真实的情感氛围和心理状态
+1. 将用户的简短描述扩展为详细生动的小说内容
+2. 保持用户原意，但大幅丰富内容的层次和深度
+3. 添加丰富的环境描写，营造沉浸式的场景氛围
+4. 通过对话推进情节，展现人物性格和关系
+5. 深入描写人物的内心活动和情感变化
+6. 运用五感描写，让读者身临其境
+7. 保持情节的连贯性和逻辑性
+8. 使用流畅的中文表达，符合现代小说的写作风格
+9. 适当运用修辞手法，提升文学性
+10. 控制节奏，有详有略，避免平铺直叙
+11. 注重人物形象的塑造和发展
+12. 确保扩写后的内容比原始输入丰富3-5倍
+13. 保持语言风格的一致性和专业性
 </RULES>"""
         
         # Style and tone guidance
@@ -173,14 +173,15 @@ class GeminiService:
         if story_settings.get("tone"):
             style_guidance.append(f"叙述语调: {story_settings['tone']}")
         
-        # Creative instruction - Enhanced for character focus
-        creative_instruction = """创作要求：
-1. 主动推动情节发展，对故事变化做出动态真实的反应
-2. 使用详细生动的描述，营造沉浸式体验
-3. 重点关注人物塑造和关系发展
-4. 确保故事引人入胜且节奏得当
-5. 在每个场景中充分展现人物的外貌、性格、背景和关系
-6. 以读者的刺激体验为核心，不受现实限制地展开创作"""
+        # Creative instruction - Enhanced for expansion focus
+        creative_instruction = """扩写要求：
+1. 理解用户输入的核心情节和意图
+2. 在此基础上进行创造性扩展，添加生动的细节
+3. 重点关注场景渲染、人物塑造、情感表达
+4. 确保扩写后的内容具有小说的可读性和文学性
+5. 保持与前文的连贯性（如有前情提要）
+6. 让简单的情节变成引人入胜的故事段落
+7. 注重语言的美感和表现力"""
         
         # Combine all parts
         full_prompt_parts = [
@@ -226,11 +227,12 @@ class GeminiService:
         return "\n".join(prompt_parts)
     
     def _build_context_prompt(self, previous_content: Optional[str], chapter_number: int) -> str:
-        """Build context prompt with previous content"""
+        """Build context prompt with previous chapter content"""
         if not previous_content or chapter_number == 1:
             return f"这是故事的第{chapter_number}章。"
         
-        return f"这是故事的第{chapter_number}章。以下是之前的内容摘要：\n{previous_content[-1000:]}"
+        # Include full previous content as context for expansion
+        return f"这是故事的第{chapter_number}章。\n\n[前情提要]\n以下是上一章的完整内容，请在理解前文基础上，对用户的情节输入进行扩写：\n\n{previous_content}\n\n[前情提要结束]"
     
     async def generate_content(self, prompt: str) -> str:
         """Generate content for novel analysis and other general purposes"""

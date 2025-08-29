@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { PlusIcon, PencilIcon, TrashIcon, ArrowPathIcon, ChevronLeftIcon, SparklesIcon, DocumentTextIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, PencilIcon, TrashIcon, ArrowPathIcon, ChevronLeftIcon, SparklesIcon, DocumentTextIcon, EyeIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from 'react-markdown';
 import { apiClient } from '@/lib/api';
 import { Story, Chapter, StorySettings } from '@/types';
+import Breadcrumb from '@/components/Breadcrumb';
 
 export default function StoryDetailPage() {
   const params = useParams();
@@ -23,6 +24,14 @@ export default function StoryDetailPage() {
   const [chapterContent, setChapterContent] = useState('');
   const [chapterTitle, setChapterTitle] = useState('');
   const [originalContent, setOriginalContent] = useState(''); // Store original content for cancel functionality
+  const [currentUserPrompt, setCurrentUserPrompt] = useState(''); // Current user prompt for editing
+  const [generatedPromptData, setGeneratedPromptData] = useState<any>(null); // Store generated prompt data
+  const [showPromptModal, setShowPromptModal] = useState(false); // Show prompt viewing modal
+  const [promptData, setPromptData] = useState<any>(null); // Prompt data for viewing
+  const [showRegenerateModal, setShowRegenerateModal] = useState(false); // Show regenerate modal
+  const [regeneratePrompt, setRegeneratePrompt] = useState(''); // Prompt for regeneration
+  const [showModifyModal, setShowModifyModal] = useState(false); // Show modify modal
+  const [modifyPrompt, setModifyPrompt] = useState(''); // Prompt for modification
 
   useEffect(() => {
     if (storyId) {
@@ -61,12 +70,13 @@ export default function StoryDetailPage() {
       const result = await apiClient.generateChapter({
         story_id: storyId,
         prompt: generationPrompt || undefined,
-        previous_content: previousContent,
       });
 
       setChapterContent(result.content);
       setChapterTitle(`第${result.chapter_number}章`);
       setOriginalContent(result.content); // Store original content
+      setCurrentUserPrompt(generationPrompt); // Store current user prompt
+      setGeneratedPromptData(result); // Store all prompt data
       setGenerationPrompt('');
     } catch (error) {
       console.error('Failed to generate chapter:', error);
@@ -79,20 +89,15 @@ export default function StoryDetailPage() {
   const handleRegenerateChapter = async (chapter: Chapter) => {
     setGenerating(true);
     try {
-      const chapterIndex = chapters.findIndex(c => c.id === chapter.id);
-      const previousContent = chapterIndex > 0 
-        ? chapters[chapterIndex - 1].content.slice(-500) 
-        : undefined;
-
       const result = await apiClient.regenerateChapter(chapter.id, {
-        story_id: storyId,
-        prompt: generationPrompt || undefined,
-        previous_content: previousContent,
+        prompt: chapter.user_prompt || undefined,
       });
 
       setChapterContent(result.content);
       setChapterTitle(chapter.title);
       setOriginalContent(result.content); // Store regenerated content
+      setCurrentUserPrompt(chapter.user_prompt || ''); // Load original user prompt
+      setGeneratedPromptData(result); // Store all prompt data
       setEditingChapter(chapter);
       setIsModalOpen(true);
     } catch (error) {
@@ -114,6 +119,9 @@ export default function StoryDetailPage() {
         await apiClient.updateChapter(editingChapter.id, {
           title: chapterTitle,
           content: chapterContent,
+          user_prompt: currentUserPrompt,
+          ai_prompt: generatedPromptData?.ai_prompt,
+          previous_content: generatedPromptData?.previous_content,
         });
       } else {
         const nextOrder = chapters.length + 1;
@@ -122,14 +130,18 @@ export default function StoryDetailPage() {
           content: chapterContent,
           order: nextOrder,
           story_id: storyId,
+          user_prompt: currentUserPrompt,
+          ai_prompt: generatedPromptData?.ai_prompt,
+          previous_content: generatedPromptData?.previous_content,
         });
       }
 
       setIsModalOpen(false);
       setEditingChapter(null);
-      setChapterContent('');
-      setChapterTitle('');
-      setOriginalContent('');
+      setCurrentUserPrompt('');
+      setGeneratedPromptData(null);
+      // 注意：不清除 chapterContent、chapterTitle 和 originalContent
+      // 这样用户保存后仍然可以看到生成的内容和重新生成按钮
       await fetchStoryData();
     } catch (error) {
       console.error('Failed to save chapter:', error);
@@ -142,7 +154,117 @@ export default function StoryDetailPage() {
     setChapterTitle(chapter.title);
     setChapterContent(chapter.content);
     setOriginalContent(chapter.content); // Store original content for cancel
+    setCurrentUserPrompt(chapter.user_prompt || ''); // Load user prompt
     setIsModalOpen(true);
+  };
+
+  const handleRegenerateWithModifiedPrompt = async () => {
+    if (!editingChapter) return;
+    
+    setGenerating(true);
+    try {
+      const result = await apiClient.regenerateChapter(editingChapter.id, {
+        prompt: currentUserPrompt || undefined,
+      });
+
+      setChapterContent(result.content);
+      setOriginalContent(result.content);
+      setGeneratedPromptData(result);
+    } catch (error) {
+      console.error('Failed to regenerate chapter:', error);
+      alert('重新生成章节失败，请重试');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleViewPrompt = async (chapter: Chapter) => {
+    try {
+      const data = await apiClient.getChapterPrompt(chapter.id);
+      setPromptData(data);
+      setShowPromptModal(true);
+    } catch (error) {
+      console.error('Failed to load prompt data:', error);
+      alert('加载提示词失败');
+    }
+  };
+
+  // 处理重新生成（打开提示词输入弹窗）
+  const handleOpenRegenerateModal = () => {
+    setRegeneratePrompt(generationPrompt || currentUserPrompt || '');
+    setShowRegenerateModal(true);
+  };
+
+  // 执行重新生成
+  const handleExecuteRegenerate = async () => {
+    setGenerating(true);
+    setShowRegenerateModal(false);
+    
+    // 更新生成输入框内容
+    setGenerationPrompt(regeneratePrompt);
+    
+    try {
+      const result = await apiClient.generateChapter({
+        story_id: storyId,
+        prompt: regeneratePrompt || undefined,
+      });
+
+      setChapterContent(result.content);
+      setChapterTitle(`第${result.chapter_number}章`);
+      setOriginalContent(result.content);
+      setCurrentUserPrompt(regeneratePrompt);
+      setGeneratedPromptData(result);
+    } catch (error) {
+      console.error('Failed to regenerate chapter:', error);
+      alert('重新生成章节失败，请重试');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  // 处理AI修改（打开修改提示词输入弹窗）
+  const handleOpenModifyModal = () => {
+    setModifyPrompt('');
+    setShowModifyModal(true);
+  };
+
+  // 执行AI修改
+  const handleExecuteModify = async () => {
+    if (!modifyPrompt.trim()) {
+      alert('请输入修改要求');
+      return;
+    }
+
+    setGenerating(true);
+    setShowModifyModal(false);
+    
+    try {
+      // 构建修改提示词，包含当前内容
+      const modifyRequest = `请对以下内容进行修改：
+
+[原始内容]
+${chapterContent}
+
+[修改要求]
+${modifyPrompt}
+
+请在保持故事连贯性的基础上，按照修改要求对内容进行调整和完善。`;
+
+      const result = await apiClient.generateChapter({
+        story_id: storyId,
+        prompt: modifyRequest,
+      });
+
+      setChapterContent(result.content);
+      setOriginalContent(result.content);
+      setCurrentUserPrompt(modifyRequest);
+      setGeneratedPromptData(result);
+    } catch (error) {
+      console.error('Failed to modify chapter:', error);
+      alert('AI修改失败，请重试');
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const handleDeleteChapter = async (chapterId: number) => {
@@ -163,9 +285,24 @@ export default function StoryDetailPage() {
     setIsModalOpen(true);
   };
 
+  const handleClearGenerated = () => {
+    setChapterContent('');
+    setChapterTitle('');
+    setOriginalContent('');
+    setCurrentUserPrompt('');
+    setGeneratedPromptData(null);
+  };
+
   const handleCancelEdit = () => {
-    // Restore original content when canceling
+    // 恢复原始内容
     setChapterContent(originalContent);
+    
+    // 恢复用户提示词（如果是编辑现有章节，则恢复原始提示词；如果是新生成的内容，保持用户输入）
+    if (editingChapter) {
+      setCurrentUserPrompt(editingChapter.user_prompt || '');
+    }
+    // 注意：如果不是编辑现有章节，我们保持 currentUserPrompt 不变，这样用户输入不会丢失
+    
     setIsModalOpen(false);
   };
 
@@ -199,10 +336,16 @@ export default function StoryDetailPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-tech-dark-900 min-h-screen">
+      {/* Breadcrumb */}
+      <Breadcrumb items={[
+        { name: '故事管理', href: '/' },
+        { name: story?.title || '故事详情', current: true }
+      ]} />
+      
       {/* Story Header */}
       <div className="flex items-center mb-8">
         <button
-          onClick={() => router.push('/stories')}
+          onClick={() => router.push('/')}
           className="mr-4 p-2 rounded-lg border border-tech-dark-600 text-tech-dark-300 hover:text-tech-cyan-300 hover:border-tech-cyan-500/50 transition-all duration-300"
         >
           <ChevronLeftIcon className="h-5 w-5" />
@@ -253,12 +396,12 @@ export default function StoryDetailPage() {
       <div className="bg-tech-dark-800 rounded-lg border border-tech-dark-600 p-6 mb-8">
         <h3 className="text-lg font-medium text-tech-cyan-300 mb-4 flex items-center">
           <SparklesIcon className="h-5 w-5 mr-2" />
-          AI 章节生成
+          AI 智能扩写
         </h3>
         <div className="flex gap-4">
           <input
             type="text"
-            placeholder="输入生成提示（可选）..."
+            placeholder="输入简短的情节描述，AI将扩写成生动的小说内容..."
             value={generationPrompt}
             onChange={(e) => setGenerationPrompt(e.target.value)}
             className="flex-1 bg-tech-dark-700 border border-tech-dark-500 rounded-lg px-4 py-3 text-tech-dark-100 placeholder-tech-dark-400 focus:outline-none focus:ring-2 focus:ring-tech-cyan-500 focus:border-tech-cyan-400 transition-colors"
@@ -276,7 +419,7 @@ export default function StoryDetailPage() {
             ) : (
               <>
                 <SparklesIcon className="h-4 w-4 mr-2" />
-                生成新章节
+                开始扩写
               </>
             )}
           </button>
@@ -289,15 +432,43 @@ export default function StoryDetailPage() {
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-medium text-tech-green-300 flex items-center">
               <SparklesIcon className="h-5 w-5 mr-2" />
-              生成的章节内容
+              AI扩写内容
             </h3>
-            <button
-              onClick={openGenerationModal}
-              className="inline-flex items-center px-4 py-2 border border-tech-green-500/50 rounded-lg text-sm font-medium text-tech-green-300 bg-tech-green-500/10 hover:bg-tech-green-500/20 hover:border-tech-green-400 transition-all duration-300 tech-glow"
-            >
-              <PencilIcon className="h-4 w-4 mr-2" />
-              编辑并保存
-            </button>
+            <div className="flex space-x-2">
+              <button
+                onClick={handleOpenRegenerateModal}
+                disabled={generating}
+                className="inline-flex items-center px-3 py-1.5 border border-tech-blue-500/50 rounded-md text-xs font-medium text-tech-blue-300 bg-tech-blue-500/10 hover:bg-tech-blue-500/20 hover:border-tech-blue-400 disabled:opacity-50 transition-all duration-300"
+                title="重新生成（可修改提示词）"
+              >
+                <ArrowPathIcon className="h-3 w-3 mr-1" />
+                重新生成
+              </button>
+              <button
+                onClick={handleOpenModifyModal}
+                disabled={generating}
+                className="inline-flex items-center px-3 py-1.5 border border-tech-yellow-500/50 rounded-md text-xs font-medium text-tech-yellow-300 bg-tech-yellow-500/10 hover:bg-tech-yellow-500/20 hover:border-tech-yellow-400 disabled:opacity-50 transition-all duration-300"
+                title="AI修改当前内容"
+              >
+                <WrenchScrewdriverIcon className="h-3 w-3 mr-1" />
+                AI修改
+              </button>
+              <button
+                onClick={handleClearGenerated}
+                className="inline-flex items-center px-3 py-1.5 border border-tech-red-500/50 rounded-md text-xs font-medium text-tech-red-300 bg-tech-red-500/10 hover:bg-tech-red-500/20 hover:border-tech-red-400 transition-all duration-300"
+                title="清除生成的内容"
+              >
+                <TrashIcon className="h-3 w-3 mr-1" />
+                清除
+              </button>
+              <button
+                onClick={openGenerationModal}
+                className="inline-flex items-center px-4 py-2 border border-tech-green-500/50 rounded-lg text-sm font-medium text-tech-green-300 bg-tech-green-500/10 hover:bg-tech-green-500/20 hover:border-tech-green-400 transition-all duration-300 tech-glow"
+              >
+                <PencilIcon className="h-4 w-4 mr-2" />
+                编辑并保存
+              </button>
+            </div>
           </div>
           <div className="bg-tech-dark-700/50 rounded-lg p-4">
             <h4 className="font-medium text-tech-dark-50 mb-3">{chapterTitle}</h4>
@@ -349,6 +520,13 @@ export default function StoryDetailPage() {
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => handleViewPrompt(chapter)}
+                        className="text-tech-green-400 hover:text-tech-green-300 transition-colors opacity-0 group-hover:opacity-100"
+                        title="查看提示词"
+                      >
+                        <EyeIcon className="h-4 w-4" />
+                      </button>
                       <button
                         onClick={() => handleRegenerateChapter(chapter)}
                         disabled={generating}
@@ -422,6 +600,29 @@ export default function StoryDetailPage() {
                   />
                 </div>
 
+                {/* User Prompt Input */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-sm font-medium text-tech-dark-200">用户输入提示</label>
+                    {editingChapter && (
+                      <button
+                        onClick={handleRegenerateWithModifiedPrompt}
+                        disabled={generating}
+                        className="text-xs px-3 py-1 border border-tech-blue-500/50 rounded text-tech-blue-300 bg-tech-blue-500/10 hover:bg-tech-blue-500/20 disabled:opacity-50"
+                      >
+                        {generating ? '重新生成中...' : '用修改后的提示重新生成'}
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={currentUserPrompt}
+                    onChange={(e) => setCurrentUserPrompt(e.target.value)}
+                    className="block w-full bg-tech-dark-700 border border-tech-dark-500 rounded-lg px-4 py-3 text-tech-dark-100 placeholder-tech-dark-400 focus:outline-none focus:ring-2 focus:ring-tech-cyan-500 focus:border-tech-cyan-400 transition-colors font-mono text-sm"
+                    placeholder="输入生成章节的提示词（可选）..."
+                  />
+                </div>
+
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="block text-sm font-medium text-tech-dark-200">章节内容</label>
@@ -457,6 +658,173 @@ export default function StoryDetailPage() {
                     className="px-6 py-3 border border-tech-cyan-500/50 rounded-lg shadow-sm text-sm font-medium text-tech-cyan-300 bg-tech-cyan-500/10 hover:bg-tech-cyan-500/20 hover:border-tech-cyan-400 transition-all duration-300 tech-glow"
                   >
                     {editingChapter ? '保存修改' : '保存章节'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Prompt Viewing Modal */}
+      {showPromptModal && promptData && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-8 mx-auto p-5 border border-tech-dark-600 w-full max-w-4xl shadow-lg rounded-lg bg-tech-dark-800 mb-8">
+            <div className="mt-3">
+              <h3 className="text-xl font-semibold text-tech-cyan-300 mb-6 flex items-center">
+                <EyeIcon className="h-6 w-6 mr-2" />
+                章节提示词详情 - {promptData.chapter_title}
+              </h3>
+              
+              <div className="space-y-6">
+                {promptData.user_prompt && (
+                  <div>
+                    <label className="block text-sm font-medium text-tech-green-300 mb-2">用户输入提示</label>
+                    <div className="bg-tech-dark-700/50 border border-tech-green-500/30 rounded-lg p-4">
+                      <pre className="text-tech-dark-100 text-sm whitespace-pre-wrap font-mono">
+                        {promptData.user_prompt}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
+                {promptData.previous_content && (
+                  <div>
+                    <label className="block text-sm font-medium text-tech-blue-300 mb-2">前情提要内容</label>
+                    <div className="bg-tech-dark-700/50 border border-tech-blue-500/30 rounded-lg p-4 max-h-60 overflow-y-auto">
+                      <pre className="text-tech-dark-200 text-xs whitespace-pre-wrap font-mono">
+                        {promptData.previous_content.length > 2000 
+                          ? `${promptData.previous_content.substring(0, 2000)}...` 
+                          : promptData.previous_content}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
+                {promptData.ai_prompt && (
+                  <div>
+                    <label className="block text-sm font-medium text-tech-purple-300 mb-2">完整AI提示词</label>
+                    <div className="bg-tech-dark-700/50 border border-tech-purple-500/30 rounded-lg p-4 max-h-80 overflow-y-auto">
+                      <pre className="text-tech-dark-200 text-xs whitespace-pre-wrap font-mono leading-relaxed">
+                        {promptData.ai_prompt}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-6 border-t border-tech-dark-600">
+                  <button
+                    onClick={() => setShowPromptModal(false)}
+                    className="px-6 py-3 border border-tech-dark-500 rounded-lg text-sm font-medium text-tech-dark-300 hover:bg-tech-dark-700 hover:text-tech-dark-200 hover:border-tech-dark-400 transition-all duration-300"
+                  >
+                    关闭
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Regenerate Modal */}
+      {showRegenerateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border border-tech-dark-600 w-full max-w-2xl shadow-lg rounded-lg bg-tech-dark-800">
+            <div className="mt-3">
+              <h3 className="text-xl font-semibold text-tech-blue-300 mb-6 flex items-center">
+                <ArrowPathIcon className="h-6 w-6 mr-2" />
+                重新生成章节
+              </h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-tech-dark-200 mb-2">
+                    修改扩写提示词
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={regeneratePrompt}
+                    onChange={(e) => setRegeneratePrompt(e.target.value)}
+                    className="block w-full bg-tech-dark-700 border border-tech-dark-500 rounded-lg px-4 py-3 text-tech-dark-100 placeholder-tech-dark-400 focus:outline-none focus:ring-2 focus:ring-tech-blue-500 focus:border-tech-blue-400 transition-colors font-mono text-sm"
+                    placeholder="输入要扩写的情节描述，AI将把简短的情节扩写成生动的小说内容..."
+                  />
+                  <div className="mt-2 text-xs text-tech-dark-400">
+                    提示：AI会将你的简短情节描述扩展成详细的小说内容，包括场景描写、人物对话、心理活动等
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-3 pt-6 border-t border-tech-dark-600">
+                  <button
+                    onClick={() => setShowRegenerateModal(false)}
+                    disabled={generating}
+                    className="px-4 py-2 border border-tech-dark-500 rounded-lg text-sm font-medium text-tech-dark-300 hover:bg-tech-dark-700 hover:text-tech-dark-200 hover:border-tech-dark-400 disabled:opacity-50 transition-all duration-300"
+                  >
+                    取消
+                  </button>
+                  <button
+                    onClick={handleExecuteRegenerate}
+                    disabled={generating}
+                    className="px-6 py-2 border border-tech-blue-500/50 rounded-lg text-sm font-medium text-tech-blue-300 bg-tech-blue-500/10 hover:bg-tech-blue-500/20 hover:border-tech-blue-400 disabled:opacity-50 transition-all duration-300 tech-glow"
+                  >
+                    {generating ? '生成中...' : '重新生成'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Modify Modal */}
+      {showModifyModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border border-tech-dark-600 w-full max-w-2xl shadow-lg rounded-lg bg-tech-dark-800">
+            <div className="mt-3">
+              <h3 className="text-xl font-semibold text-tech-yellow-300 mb-6 flex items-center">
+                <WrenchScrewdriverIcon className="h-6 w-6 mr-2" />
+                AI智能修改
+              </h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-tech-dark-200 mb-2">
+                    修改要求
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={modifyPrompt}
+                    onChange={(e) => setModifyPrompt(e.target.value)}
+                    className="block w-full bg-tech-dark-700 border border-tech-dark-500 rounded-lg px-4 py-3 text-tech-dark-100 placeholder-tech-dark-400 focus:outline-none focus:ring-2 focus:ring-tech-yellow-500 focus:border-tech-yellow-400 transition-colors font-mono text-sm"
+                    placeholder="请描述你希望如何修改当前内容，例如：&#10;- 增加更多对话&#10;- 加强情感描写&#10;- 修改情节发展&#10;- 调整人物性格表现..."
+                  />
+                  <div className="mt-2 text-xs text-tech-dark-400">
+                    AI将基于你的要求对当前生成的内容进行智能修改和优化
+                  </div>
+                </div>
+
+                <div className="bg-tech-dark-700/30 rounded-lg p-3">
+                  <h4 className="text-sm font-medium text-tech-dark-200 mb-2">当前内容预览</h4>
+                  <div className="text-xs text-tech-dark-300 max-h-32 overflow-y-auto">
+                    {chapterContent.length > 200 
+                      ? `${chapterContent.substring(0, 200)}...` 
+                      : chapterContent}
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-3 pt-6 border-t border-tech-dark-600">
+                  <button
+                    onClick={() => setShowModifyModal(false)}
+                    disabled={generating}
+                    className="px-4 py-2 border border-tech-dark-500 rounded-lg text-sm font-medium text-tech-dark-300 hover:bg-tech-dark-700 hover:text-tech-dark-200 hover:border-tech-dark-400 disabled:opacity-50 transition-all duration-300"
+                  >
+                    取消
+                  </button>
+                  <button
+                    onClick={handleExecuteModify}
+                    disabled={generating || !modifyPrompt.trim()}
+                    className="px-6 py-2 border border-tech-yellow-500/50 rounded-lg text-sm font-medium text-tech-yellow-300 bg-tech-yellow-500/10 hover:bg-tech-yellow-500/20 hover:border-tech-yellow-400 disabled:opacity-50 transition-all duration-300 tech-glow"
+                  >
+                    {generating ? '修改中...' : '开始修改'}
                   </button>
                 </div>
               </div>

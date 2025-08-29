@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpenIcon, Cog6ToothIcon, PencilSquareIcon, UserGroupIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import { BookOpenIcon, Cog6ToothIcon, PencilSquareIcon, UserGroupIcon, DocumentTextIcon, HomeIcon, SparklesIcon } from '@heroicons/react/24/outline';
 
 export default function Navigation() {
   const pathname = usePathname();
 
   const navItems = [
-    { name: '故事管理', href: '/', icon: BookOpenIcon },
+    { name: '主页', href: '/', icon: HomeIcon, isHome: true },
     { name: '故事设定', href: '/settings', icon: Cog6ToothIcon },
     { name: '角色管理', href: '/characters', icon: UserGroupIcon },
     { name: '小说分析', href: '/novels', icon: DocumentTextIcon },
@@ -53,8 +53,21 @@ export default function Navigation() {
               })}
             </div>
           </div>
-          {/* Tech status indicator */}
-          <div className="flex items-center space-x-2">
+          {/* Tech status indicator and quick actions */}
+          <div className="flex items-center space-x-4">
+            {/* Quick AI Generate Button */}
+            {pathname !== '/create' && (
+              <Link
+                href="/create"
+                className="inline-flex items-center px-3 py-1.5 border border-tech-green-500/50 rounded-md text-xs font-medium text-tech-green-300 bg-tech-green-500/10 hover:bg-tech-green-500/20 hover:border-tech-green-400 transition-all duration-300 tech-glow"
+                title="快速创作"
+              >
+                <SparklesIcon className="h-3 w-3 mr-1" />
+                AI创作
+              </Link>
+            )}
+            
+            {/* Status Indicator */}
             <div className="flex items-center space-x-1">
               <div className="w-2 h-2 bg-tech-green-400 rounded-full animate-pulse" />
               <span className="text-xs text-tech-dark-300 font-mono">ONLINE</span>
